@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>J.A.R.V.I.S</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #ff2a2a; --red-dim: #991a1a; --red-glow: rgba(255,42,42,0.15);
+    --gold: #ffc940; --bg: #0d0202; --panel: rgba(30,5,5,0.85);
+    --border: rgba(255,42,42,0.25); --text: #f8d0d0;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Share Tech Mono',monospace; min-height:100vh; overflow:hidden; position:relative; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(255,42,42,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,42,42,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  body::after { content:''; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:600px; height:600px; background:radial-gradient(circle,rgba(255,42,42,0.05) 0%,transparent 70%); pointer-events:none; z-index:0; }
+  #app { position:relative; z-index:1; display:grid; grid-template-rows:auto 1fr auto; height:100vh; padding:16px 20px; gap:12px; max-width:900px; margin:0 auto; }
+  header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:12px; }
+  .logo { font-family:'Orbitron',sans-serif; font-size:22px; font-weight:900; letter-spacing:6px; color:var(--red); text-shadow:0 0 20px rgba(255,42,42,0.8),0 0 40px rgba(255,42,42,0.3); }
+  .logo span { font-size:10px; display:block; letter-spacing:3px; color:var(--red-dim); font-weight:400; margin-top:2px; }
+  .status-bar { display:flex; gap:20px; font-size:11px; color:var(--red-dim); }
+  .status-item { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .status-item .label { font-size:9px; letter-spacing:2px; opacity:0.6; }
+  .status-item .value { color:var(--red); font-size:12px; }
+  .online-dot { width:6px; height:6px; border-radius:50%; background:#ff6b6b; box-shadow:0 0 8px #ff4444; display:inline-block; animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #chat { overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px; scroll-behavior:smooth; }
+  #chat::-webkit-scrollbar { width:3px; }
+  #chat::-webkit-scrollbar-thumb { background:var(--red-dim); border-radius:2px; }
+  .msg { display:flex; gap:10px; animation:slideIn 0.2s ease-out; }
+  @keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { flex-direction:row-reverse; }
+  .avatar { width:30px; height:30px; border-radius:50%; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; font-family:'Orbitron',sans-serif; font-weight:700; flex-shrink:0; }
+  .msg.user .avatar { background:rgba(255,196,64,0.15); border-color:rgba(255,196,64,0.4); color:var(--gold); }
+  .msg.jarvis .avatar { background:var(--red-glow); border-color:var(--red); color:var(--red); box-shadow:0 0 10px rgba(255,42,42,0.3); }
+  .bubble { max-width:75%; padding:10px 14px; border-radius:2px; font-size:13px; line-height:1.6; white-space:pre-wrap; position:relative; }
+  .msg.user .bubble { background:rgba(255,196,64,0.08); border:1px solid rgba(255,196,64,0.25); color:#ffedb0; }
+  .msg.jarvis .bubble { background:var(--panel); border:1px solid var(--border); color:var(--text); }
+  .msg.jarvis .bubble::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,var(--red),transparent); }
+  .type-tag { font-size:9px; letter-spacing:2px; opacity:0.5; margin-bottom:4px; display:block; }
+  .system-tag{color:var(--gold)} .ai-tag{color:var(--red)}
+  .thinking .bubble { color:var(--red-dim); font-style:italic; }
+  .dots span{animation:blink 1.2s infinite}
+  .dots span:nth-child(2){animation-delay:0.2s} .dots span:nth-child(3){animation-delay:0.4s}
+  @keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+  .voice-panel { border-top:1px solid var(--border); padding-top:14px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .sound-bars { display:flex; gap:3px; align-items:flex-end; height:20px; opacity:0; transition:opacity 0.3s; }
+  .sound-bars.active { opacity:1; }
+  .bar { width:3px; background:var(--red); border-radius:2px; animation:bar-dance 0.8s ease-in-out infinite; min-height:3px; }
+  .bar:nth-child(1){height:8px;animation-delay:0s}.bar:nth-child(2){height:16px;animation-delay:0.1s}
+  .bar:nth-child(3){height:20px;animation-delay:0.2s}.bar:nth-child(4){height:12px;animation-delay:0.3s}
+  .bar:nth-child(5){height:18px;animation-delay:0.15s}.bar:nth-child(6){height:8px;animation-delay:0.25s}
+  .bar:nth-child(7){height:14px;animation-delay:0.05s}
+  @keyframes bar-dance { 0%,100%{transform:scaleY(0.4)} 50%{transform:scaleY(1)} }
+  .orb-wrap { position:relative; display:flex; align-items:center; justify-content:center; width:100px; height:100px; }
+  .orb-ring { position:absolute; border-radius:50%; border:1px solid var(--red-dim); opacity:0.3; animation:orb-spin 8s linear infinite; }
+  .orb-ring:nth-child(1){ width:90px; height:90px; }
+  .orb-ring:nth-child(2){ width:75px; height:75px; animation-duration:5s; animation-direction:reverse; }
+  @keyframes orb-spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .orb { width:56px; height:56px; border-radius:50%; background:radial-gradient(circle at 35% 35%,rgba(255,42,42,0.3),rgba(13,2,2,0.9)); border:2px solid var(--red-dim); display:flex; align-items:center; justify-content:center; font-size:22px; transition:all 0.3s ease; position:relative; z-index:2; }
+  .orb.listening { border-color:var(--red); box-shadow:0 0 30px rgba(255,42,42,0.6),0 0 60px rgba(255,42,42,0.2); animation:orb-breathe 1.2s ease-in-out infinite; }
+  .orb.wake { border-color:var(--gold); box-shadow:0 0 30px rgba(255,201,64,0.6); animation:orb-breathe 0.6s ease-in-out infinite; }
+  .orb.processing { border-color:#f87171; box-shadow:0 0 30px rgba(248,113,113,0.5); }
+  .orb.stopped { border-color:#444; opacity:0.5; }
+  @keyframes orb-breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+  .controls { display:flex; gap:10px; }
+  .ctrl-btn { font-family:'Orbitron',sans-serif; font-size:10px; letter-spacing:2px; padding:8px 20px; border-radius:2px; cursor:pointer; transition:all 0.2s; border:1px solid; }
+  .ctrl-btn.start { background:rgba(255,42,42,0.1); border-color:var(--red); color:var(--red); }
+  .ctrl-btn.start:hover { background:rgba(255,42,42,0.25); box-shadow:0 0 12px rgba(255,42,42,0.3); }
+  .ctrl-btn.stop { background:rgba(80,80,80,0.1); border-color:#555; color:#888; }
+  .ctrl-btn.stop:hover { border-color:#aaa; color:#ccc; background:rgba(80,80,80,0.2); }
+  .ctrl-btn:disabled { opacity:0.3; cursor:not-allowed; pointer-events:none; }
+  .voice-status { font-size:11px; letter-spacing:3px; color:var(--red-dim); text-align:center; min-height:16px; transition:color 0.3s; }
+  .voice-status.active{color:var(--red)} .voice-status.wake{color:var(--gold)}
+  .wake-hint { font-size:10px; color:var(--red-dim); opacity:0.5; letter-spacing:1px; text-align:center; }
+  .transcript { font-size:12px; color:var(--gold); min-height:16px; letter-spacing:1px; text-align:center; font-style:italic; opacity:0.8; max-width:500px; }
+  .corner{position:fixed;width:40px;height:40px;border-color:var(--red-dim);border-style:solid;opacity:0.35;}
+  .corner.tl{top:10px;left:10px;border-width:2px 0 0 2px}.corner.tr{top:10px;right:10px;border-width:2px 2px 0 0}
+  .corner.bl{bottom:10px;left:10px;border-width:0 0 2px 2px}.corner.br{bottom:10px;right:10px;border-width:0 2px 2px 0}
+  @keyframes scanline{0%{top:-5%}100%{top:105%}}
+  .scanline{position:fixed;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,42,42,0.08),transparent);animation:scanline 6s linear infinite;pointer-events:none;z-index:999;}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="corner tl"></div><div class="corner tr"></div>
+<div class="corner bl"></div><div class="corner br"></div>
+<div id="app">
+  <header>
+    <div class="logo">J.A.R.V.I.S<span>JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
+    <div class="status-bar">
+      <div class="status-item"><span class="label">STATUS</span><span class="value"><span class="online-dot"></span> ONLINE</span></div>
+      <div class="status-item"><span class="label">BATTERY</span><span class="value" id="stat-battery">—</span></div>
+      <div class="status-item"><span class="label">VOLUME</span><span class="value" id="stat-volume">—</span></div>
+      <div class="status-item"><span class="label">TIME</span><span class="value" id="stat-time">—</span></div>
+    </div>
+  </header>
+  <div id="chat"></div>
+  <div class="voice-panel">
+    <div class="sound-bars" id="sound-bars">
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+    <div class="orb-wrap">
+      <div class="orb-ring"></div><div class="orb-ring"></div>
+      <div class="orb" id="orb">🎙️</div>
+    </div>
+    <div class="voice-status" id="voice-status">PRESS START TO ACTIVATE JARVIS</div>
+    <div class="transcript" id="transcript"></div>
+    <div class="controls">
+      <button class="ctrl-btn start" id="start-btn">▶ START</button>
+      <button class="ctrl-btn stop" id="stop-btn" disabled>■ STOP</button>
+    </div>
+    <div class="wake-hint" id="wake-hint"></div>
+  </div>
+</div>
+<script>
+const chat=document.getElementById('chat'),orb=document.getElementById('orb');
+const voiceStatus=document.getElementById('voice-status'),transcriptEl=document.getElementById('transcript');
+const soundBars=document.getElementById('sound-bars'),wakeHint=document.getElementById('wake-hint');
+const startBtn=document.getElementById('start-btn'),stopBtn=document.getElementById('stop-btn');
+let history=[],recognition=null,isListening=false,isProcessing=false,autoRestart=false,booted=false;
+
+async function loadStatus(){
+  try{const r=await fetch('/api/status'),d=await r.json();
+    document.getElementById('stat-battery').textContent=d.battery||'—';
+    document.getElementById('stat-volume').textContent=d.volume||'—';
+  }catch{}
+  document.getElementById('stat-time').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+loadStatus();setInterval(loadStatus,15000);
+setInterval(()=>{document.getElementById('stat-time').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});},1000);
+
+function addMessage(role,text,type='ai'){
+  const isUser=role==='user',div=document.createElement('div');
+  div.className=`msg ${isUser?'user':'jarvis'}`;
+  const tag=!isUser?`<span class="type-tag ${type==='system'?'system-tag':'ai-tag'}">${type==='system'?'⚙ SYSTEM EXEC':'◈ AI RESPONSE'}</span>`:'';
+  div.innerHTML=`<div class="avatar">${isUser?'YOU':'JAR'}</div><div class="bubble">${tag}${escHtml(text)}</div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function showThinking(){
+  const div=document.createElement('div');div.className='msg jarvis thinking';div.id='thinking';
+  div.innerHTML=`<div class="avatar">JAR</div><div class="bubble">Processing<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function removeThinking(){const el=document.getElementById('thinking');if(el)el.remove();}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function speak(text,onDone){
+  if(!window.speechSynthesis){if(onDone)onDone();return;}
+  window.speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(text);
+  utt.rate=1.0;utt.pitch=0.85;utt.volume=1;
+  const voices=speechSynthesis.getVoices();
+  const preferred=voices.find(v=>v.name.includes('Daniel')||v.name.includes('Alex')||v.name.includes('Google UK English Male'));
+  if(preferred)utt.voice=preferred;
+  utt.onend=()=>{if(onDone)onDone();};
+  utt.onerror=()=>{if(onDone)onDone();};
+  speechSynthesis.speak(utt);
+}
+
+async function send(msg){
+  if(!msg.trim()||isProcessing)return;
+  isProcessing=true;
+  setOrbState('processing');setStatus('PROCESSING...','active');
+  soundBars.classList.remove('active');transcriptEl.textContent='';
+  addMessage('user',msg);history.push({role:'user',content:msg});showThinking();
+  try{
+    const res=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history:history.slice(-10)})});
+    const data=await res.json();removeThinking();
+    const reply=data.error?'Sorry Sir, I encountered an error.':data.reply;
+    addMessage('jarvis',reply,data.error?'system':data.type);
+    history.push({role:'assistant',content:reply});
+    loadStatus();
+    speak(reply,()=>{
+      isProcessing=false;
+      if(autoRestart){setOrbState('listening');setStatus('LISTENING — SAY "HI JARVIS"','active');soundBars.classList.add('active');try{recognition.start();}catch{}}
+    });
+  }catch(err){
+    removeThinking();addMessage('jarvis','Connection error.','system');
+    speak('Connection error Sir.',()=>{isProcessing=false;if(autoRestart)try{recognition.start();}catch{}});
+  }
+}
+
+function setOrbState(state){
+  orb.className='orb';soundBars.classList.remove('active');
+  if(state==='listening'){orb.classList.add('listening');orb.textContent='🎙️';soundBars.classList.add('active');}
+  else if(state==='wake'){orb.classList.add('wake');orb.textContent='👂';}
+  else if(state==='processing'){orb.classList.add('processing');orb.textContent='⚙️';}
+  else if(state==='stopped'){orb.classList.add('stopped');orb.textContent='🎙️';}
+  else{orb.textContent='🎙️';}
+}
+function setStatus(text,cls=''){voiceStatus.textContent=text;voiceStatus.className='voice-status'+(cls?' '+cls:'');}
+
+function setupRecognition(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){setStatus('VOICE NOT SUPPORTED — USE CHROME');return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();recognition.continuous=true;recognition.interimResults=true;recognition.lang='en-US';
+  recognition.onstart=()=>{isListening=true;setOrbState('listening');setStatus('LISTENING — SAY "HI JARVIS"','active');wakeHint.textContent='"Hi Jarvis, open Spotify" · "Hi Jarvis, set volume to 60"';};
+  recognition.onresult=(e)=>{
+    let interim='',final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)final+=t;else interim+=t;}
+    const display=(final||interim).trim();
+    transcriptEl.textContent=display?`"${display}"` :'';
+    if(final){
+      const lower=final.toLowerCase().trim();
+      if(lower.includes('hi jarvis')||lower.includes('hey jarvis')||lower.includes('ok jarvis')){
+        let command=lower.replace(/^.*?(hi jarvis|hey jarvis|ok jarvis)\s*,?\s*/i,'').replace(/^(can you|please|could you)\s*/i,'').trim();
+        if(command.length>2){setOrbState('wake');setStatus('WAKE WORD DETECTED!','wake');transcriptEl.textContent=`"${command}"`;recognition.stop();setTimeout(()=>send(command),400);}
+        else{setOrbState('wake');setStatus('YES SIR, LISTENING...','wake');transcriptEl.textContent='';}
+      }
+    }
+  };
+  recognition.onerror=(e)=>{if(e.error==='no-speech')return;isListening=false;};
+  recognition.onend=()=>{isListening=false;if(autoRestart&&!isProcessing)setTimeout(()=>{if(autoRestart)try{recognition.start();}catch{}},400);};
+}
+
+function startListening(){
+  if(isListening||isProcessing)return;
+  autoRestart=true;startBtn.disabled=true;stopBtn.disabled=false;
+  if(!booted){
+    booted=true;
+    addMessage('jarvis','Good day, Sir. All systems are online.\n\nSay "Hi Jarvis" followed by your command.\n\nExamples:\n• "Hi Jarvis, open Spotify"\n• "Hi Jarvis, set volume to 60"\n• "Hi Jarvis, what is machine learning?"','ai');
+    speak('Good day Sir. All systems are online. Say Hi Jarvis followed by your command to get started.',()=>{
+      if(autoRestart)try{recognition.start();}catch{}
+    });
+  } else {
+    try{recognition.start();}catch{}
+  }
+}
+
+function stopListening(){
+  autoRestart=false;isListening=false;isProcessing=false;
+  window.speechSynthesis.cancel();
+  try{recognition.stop();}catch{}
+  setOrbState('stopped');setStatus('STOPPED — PRESS START TO RESUME');
+  soundBars.classList.remove('active');transcriptEl.textContent='';wakeHint.textContent='';
+  startBtn.disabled=false;stopBtn.disabled=true;
+}
+
+startBtn.addEventListener('click',startListening);
+stopBtn.addEventListener('click',stopListening);
+setupRecognition();
+</script>
+</body>
+</html>
